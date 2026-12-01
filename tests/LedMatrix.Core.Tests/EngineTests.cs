@@ -43,6 +43,66 @@ public sealed class EngineTests : IDisposable
     }
 
     [Fact]
+    public void Dashboard_draws_half_steps_and_dims_the_same_volume_pixels_when_muted()
+    {
+        var stats = new DashboardStats();
+        using var engine = new AnimationEngine(_sink, _time, stats, useTimer: false);
+        var drawing = Frame.Generate((_, _) => 128);
+        engine.Configure(Config(left: new SideContent { Dashboard = true }, leftDrawing: drawing));
+
+        var first = _sink.Shown.Single(s => s.Side == MatrixSide.Left);
+        Assert.Null(first.Period);
+        Assert.Equal((byte)128, first.Frame[0, 16]);
+        Assert.Equal((byte)0, first.Frame[0, 17]);
+        Assert.Equal((byte)255, first.Frame[1, 24]);
+        Assert.Equal((byte)255, first.Frame[2, 24]);
+        Assert.Equal((byte)0, first.Frame[1, 23]);
+        Assert.Equal((byte)255, first.Frame[2, 23]);
+        Assert.Equal((byte)255, first.Frame[6, 20]);
+        Assert.Equal((byte)0, first.Frame[7, 20]);
+        Assert.Equal((byte)255, first.Frame[2, 33]);
+        Assert.Equal((byte)255, first.Frame[7, 29]);
+
+        stats.PlaybackVolume = (45, true);
+        _time.Advance(TimeSpan.FromMilliseconds(250));
+        engine.Tick();
+
+        var muted = _sink.Shown.Last(s => s.Side == MatrixSide.Left).Frame;
+        Assert.Equal((byte)64, muted[2, 23]);
+        Assert.Equal((byte)64, muted[2, 33]);
+        Assert.Equal((byte)0, muted[1, 23]);
+        Assert.Equal((byte)255, muted[6, 20]);
+        Assert.Equal((byte)128, muted[0, 16]);
+    }
+
+    [Fact]
+    public void Dashboard_keeps_meters_fixed_during_a_scroll()
+    {
+        var stats = new DashboardStats();
+        using var engine = new AnimationEngine(_sink, _time, stats, useTimer: false);
+        var content = Anim("checker");
+        content.Dashboard = true;
+        engine.Configure(Config(left: content));
+        var first = _sink.Shown.Single(s => s.Side == MatrixSide.Left);
+        Assert.Null(first.Period);
+
+        _time.Advance(TimeSpan.FromMilliseconds(125));
+        engine.Tick();
+        var second = _sink.Shown.Last(s => s.Side == MatrixSide.Left);
+        var split = Frame.Width * SideContent.DashboardTopHeight;
+        Assert.False(first.Frame.Pixels[..split].SequenceEqual(second.Frame.Pixels[..split]));
+        Assert.True(first.Frame.Pixels[split..].SequenceEqual(second.Frame.Pixels[split..]));
+    }
+
+    private sealed class DashboardStats : ISystemStats
+    {
+        public int? BatteryPercent => 75;
+        public int? CpuPercent => null;
+        public int? RamPercent => null;
+        public (int Percent, bool Muted)? PlaybackVolume { get; set; } = (45, false);
+    }
+
+    [Fact]
     public void Still_drawings_are_sent_once_and_the_clock_stays_stopped()
     {
         _engine.Configure(Config(leftDrawing: Patterns.Find("Full")!.Create()));

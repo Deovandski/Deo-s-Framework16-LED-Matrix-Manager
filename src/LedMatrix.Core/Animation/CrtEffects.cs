@@ -89,11 +89,13 @@ public static class CrtPower
     public static readonly TimeSpan PhaseDuration = TimeSpan.FromMilliseconds(450);
 
     /// <param name="progress">0 = picture fully on, 1 = fully off. Power-on plays this backwards.</param>
-    public static Frame Transform(Frame source, double progress)
+    public static Frame Transform(Frame source, double progress) => Transform(source, progress, Frame.Height);
+
+    internal static Frame Transform(Frame source, double progress, int height)
     {
         var t = Math.Clamp(progress, 0, 1);
         var output = new Frame();
-        const double cy = (Frame.Height - 1) / 2.0;
+        var cy = (height - 1) / 2.0;
         const double cx = (Frame.Width - 1) / 2.0;
         var midA = (int)Math.Floor(cy);
         var midB = (int)Math.Ceiling(cy);
@@ -102,10 +104,10 @@ public static class CrtPower
         {
             // Squash vertically into a brightening line.
             var s = Math.Max(0.03, 1 - t / 0.45);
-            for (var y = 0; y < Frame.Height; y++)
+            for (var y = 0; y < height; y++)
             {
                 var sy = (int)Math.Round(cy + (y - cy) / s);
-                if (sy < 0 || sy >= Frame.Height)
+                if (sy < 0 || sy >= height)
                 {
                     continue;
                 }
