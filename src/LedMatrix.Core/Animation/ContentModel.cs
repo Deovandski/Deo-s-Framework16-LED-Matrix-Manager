@@ -73,6 +73,10 @@ public sealed class SideContent
 
     public TextSettings Text { get; set; } = new();
 
+    public const int DashboardTopHeight = Frame.Height / 2;
+
+    public bool Dashboard { get; set; }
+
     public bool CrtLook { get; set; }
 
     /// <summary>CRT look intensity 0..100.</summary>

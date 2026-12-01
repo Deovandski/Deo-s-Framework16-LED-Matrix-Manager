@@ -30,6 +30,7 @@ public sealed class LedGrid : FrameworkElement
     private byte _paintValue;
     private bool _painting;
     private bool _readOnly;
+    private int _editableRows = Frame.Height;
     private readonly DrawingVisual _overlay = new();
 
     public LedGrid()
@@ -72,6 +73,18 @@ public sealed class LedGrid : FrameworkElement
             _readOnly = value;
             _painting = false;
             Cursor = value ? Cursors.Arrow : Cursors.Cross;
+            RenderOverlay();
+        }
+    }
+
+    public int EditableRows
+    {
+        get => _editableRows;
+        set
+        {
+            _editableRows = value;
+            _cursor.Y = Math.Min(_cursor.Y, value - 1);
+            _hover = null;
             RenderOverlay();
         }
     }
@@ -207,7 +220,7 @@ public sealed class LedGrid : FrameworkElement
             case Key.Left: x = Math.Max(0, x - 1); break;
             case Key.Right: x = Math.Min(Frame.Width - 1, x + 1); break;
             case Key.Up: y = Math.Max(0, y - 1); break;
-            case Key.Down: y = Math.Min(Frame.Height - 1, y + 1); break;
+            case Key.Down: y = Math.Min(EditableRows - 1, y + 1); break;
             case Key.Space:
             case Key.Enter:
                 _paintValue = _frame[x, y] == 0 ? Math.Max(BrushValue, (byte)1) : (byte)0;
@@ -279,7 +292,7 @@ public sealed class LedGrid : FrameworkElement
         var board = Board(out var cell);
         x = (int)Math.Floor((p.X - board.X - Pad + Gap / 2) / (cell + Gap));
         y = (int)Math.Floor((p.Y - board.Y - Pad + Gap / 2) / (cell + Gap));
-        return Frame.InBounds(x, y);
+        return Frame.InBounds(x, y) && y < EditableRows;
     }
 
     private static Brush[] BuildLevels()

@@ -10,6 +10,8 @@ public interface ISystemStats
     int? CpuPercent { get; }
 
     int? RamPercent { get; }
+
+    (int Percent, bool Muted)? PlaybackVolume => null;
 }
 
 /// <summary>Expands {time}, {date}, {battery}, {cpu} and {ram} in text.</summary>

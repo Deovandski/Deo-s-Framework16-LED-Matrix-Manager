@@ -68,6 +68,10 @@ public sealed class AnimationEngine : IDisposable
         [MatrixSide.Right] = new SideState(),
     };
 
+    private static readonly TimeSpan DashboardInterval = TimeSpan.FromMilliseconds(250);
+    private DateTimeOffset _nextDashboardSample;
+    private DashboardMeters _meters;
+
     private readonly DateTimeOffset _epoch;
     private Source[] _sources = [];
     private EngineConfig? _config;
@@ -181,6 +185,7 @@ public sealed class AnimationEngine : IDisposable
             }
 
             BuildOutputs(config, [.. _sources]);
+            _nextDashboardSample = DateTimeOffset.MinValue;
             _config = config;
 
             foreach (var side in Sides)
@@ -188,6 +193,7 @@ public sealed class AnimationEngine : IDisposable
                 var st = _state[side];
                 st.Dirty = true; // recompute the frame; it's only sent if it actually differs
                 var owner = OwnerContent(config, side);
+                st.Dashboard = owner.Dashboard;
                 var crtWasOn = st.CrtOn;
                 st.CrtOn = owner.CrtLook;
                 st.CrtIntensity = owner.CrtIntensity;
@@ -279,15 +285,34 @@ public sealed class AnimationEngine : IDisposable
         }
 
         TimeSpan? due = null;
+        var metersChanged = false;
+        if ((_outputEnabled || _previewEnabled) && _state.Values.Any(s => s.Dashboard))
+        {
+            if (now >= _nextDashboardSample)
+            {
+                var volume = _stats?.PlaybackVolume;
+                var meters = new DashboardMeters(_stats?.BatteryPercent, volume?.Percent, volume?.Muted == true);
+                metersChanged = meters != _meters;
+                _meters = meters;
+                _nextDashboardSample = now + DashboardInterval;
+            }
+
+            due = _nextDashboardSample - now;
+        }
+        else
+        {
+            _nextDashboardSample = DateTimeOffset.MinValue;
+        }
+
         foreach (var side in Sides)
         {
             var output = _outputs[side];
             var st = _state[side];
             var src = output.Source;
-            var offload = src.ModuleScrollable && _config.Link != LinkMode.Span && !st.CrtOn && st.Transition is null;
+            var offload = !st.Dashboard && src.ModuleScrollable && _config.Link != LinkMode.Span && !st.CrtOn && st.Transition is null;
 
             Frame frame;
-            if (src.ChangedThisTick || st.LastFrame is null || st.Dirty || st.CrtOn || st.Transition is not null)
+            if (src.ChangedThisTick || st.LastFrame is null || st.Dirty || (st.Dashboard && metersChanged) || st.CrtOn || st.Transition is not null)
             {
                 st.Dirty = false;
                 frame = src.Canvas.ToFrame(output.Left, output.Top);
@@ -300,18 +325,23 @@ public sealed class AnimationEngine : IDisposable
                 {
                     var elapsed = now - tr.Start;
                     var phase = CrtPower.PhaseDuration.TotalMilliseconds;
+                    var height = st.Dashboard ? SideContent.DashboardTopHeight : Frame.Height;
                     if (elapsed.TotalMilliseconds < phase)
                     {
-                        frame = CrtPower.Transform(tr.From, elapsed.TotalMilliseconds / phase);
+                        frame = CrtPower.Transform(tr.From, elapsed.TotalMilliseconds / phase, height);
                     }
                     else if (elapsed.TotalMilliseconds < 2 * phase)
                     {
-                        frame = CrtPower.Transform(frame, 1 - (elapsed.TotalMilliseconds - phase) / phase);
+                        frame = CrtPower.Transform(frame, 1 - (elapsed.TotalMilliseconds - phase) / phase, height);
                     }
                     else
                     {
                         st.Transition = null;
                     }
+                }
+                if (st.Dashboard)
+                {
+                    _meters.Draw(frame);
                 }
             }
             else
@@ -408,7 +438,7 @@ public sealed class AnimationEngine : IDisposable
     /// </summary>
     public static bool CanRunOnModule(SideContent content, LinkMode link)
     {
-        if (link == LinkMode.Span || content.CrtLook)
+        if (link == LinkMode.Span || content.CrtLook || content.Dashboard)
         {
             return false;
         }
@@ -456,17 +486,20 @@ public sealed class AnimationEngine : IDisposable
             return Source.Create(content, drawing, w, h, _stats, _time.GetUtcNow());
         }
 
+        static int Height(SideContent content) => content.Dashboard ? SideContent.DashboardTopHeight : Frame.Height;
+
+        var leftHeight = Height(c.Left);
         _outputs.Clear();
         switch (c.Link)
         {
             case LinkMode.Independent:
-                _outputs[MatrixSide.Left] = new Output(Make(c.Left, c.LeftDrawing, Frame.Width, Frame.Height), 0, 0);
-                _outputs[MatrixSide.Right] = new Output(Make(c.Right, c.RightDrawing, Frame.Width, Frame.Height), 0, 0);
+                _outputs[MatrixSide.Left] = new Output(Make(c.Left, c.LeftDrawing, Frame.Width, leftHeight), 0, 0);
+                _outputs[MatrixSide.Right] = new Output(Make(c.Right, c.RightDrawing, Frame.Width, Height(c.Right)), 0, 0);
                 break;
 
             case LinkMode.Mirror:
             {
-                var s = Make(c.Left, c.LeftDrawing, Frame.Width, Frame.Height);
+                var s = Make(c.Left, c.LeftDrawing, Frame.Width, leftHeight);
                 _outputs[MatrixSide.Left] = new Output(s, 0, 0);
                 _outputs[MatrixSide.Right] = new Output(s, 0, 0);
                 break;
@@ -479,22 +512,22 @@ public sealed class AnimationEngine : IDisposable
                     // Drawings are made per module; in Span each side keeps its own.
                     var left = c.Left.Clone();
                     var right = c.Left.Clone();
-                    _outputs[MatrixSide.Left] = new Output(Make(left, c.LeftDrawing, Frame.Width, Frame.Height), 0, 0);
-                    _outputs[MatrixSide.Right] = new Output(Make(right, c.RightDrawing, Frame.Width, Frame.Height), 0, 0);
+                    _outputs[MatrixSide.Left] = new Output(Make(left, c.LeftDrawing, Frame.Width, leftHeight), 0, 0);
+                    _outputs[MatrixSide.Right] = new Output(Make(right, c.RightDrawing, Frame.Width, leftHeight), 0, 0);
                     break;
                 }
 
                 var tall = c.Left.Kind == ContentKind.Text && c.Left.Text.Layout != TextLayout.Ticker;
                 if (tall)
                 {
-                    var s = Make(c.Left, c.LeftDrawing, Frame.Width, Frame.Height * 2);
+                    var s = Make(c.Left, c.LeftDrawing, Frame.Width, leftHeight * 2);
                     _outputs[MatrixSide.Left] = new Output(s, 0, 0);
-                    _outputs[MatrixSide.Right] = new Output(s, 0, Frame.Height);
+                    _outputs[MatrixSide.Right] = new Output(s, 0, leftHeight);
                 }
                 else
                 {
                     var gap = c.KeyboardGap ? KeyboardGapColumns : 0;
-                    var s = Make(c.Left, c.LeftDrawing, Frame.Width * 2 + gap, Frame.Height);
+                    var s = Make(c.Left, c.LeftDrawing, Frame.Width * 2 + gap, leftHeight);
                     _outputs[MatrixSide.Left] = new Output(s, 0, 0);
                     _outputs[MatrixSide.Right] = new Output(s, Frame.Width + gap, 0);
                 }
@@ -511,6 +544,8 @@ public sealed class AnimationEngine : IDisposable
     private sealed class SideState
     {
         public CrtFilter Crt { get; } = new();
+
+        public bool Dashboard { get; set; }
 
         public bool CrtOn { get; set; }
 
@@ -628,9 +663,10 @@ internal sealed class DrawingSource : Source
 
     private void Copy(Frame drawing)
     {
-        if (!drawing.Pixels.SequenceEqual(Canvas.Data))
+        var pixels = drawing.Pixels[..Canvas.Data.Length];
+        if (!pixels.SequenceEqual(Canvas.Data))
         {
-            drawing.Pixels.CopyTo(Canvas.Data);
+            pixels.CopyTo(Canvas.Data);
             NeedsRender = true;
         }
     }
@@ -781,7 +817,7 @@ internal sealed class TextSource : Source
 
     private TextPlan Plan()
     {
-        var viewHeight = _settings.Layout == TextLayout.Ticker ? Frame.Height : Canvas.Height;
+        var viewHeight = _settings.Layout == TextLayout.Ticker ? Math.Min(Frame.Height, Canvas.Height) : Canvas.Height;
         return TextRenderer.Plan(_expanded, _settings.Layout, _settings.Font, viewHeight);
     }
 }

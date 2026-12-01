@@ -68,6 +68,8 @@
       <Slider x:Name="CrtSlider" Minimum="0" Maximum="100" SmallChange="5" LargeChange="20"
               ValueChanged="CrtIntensity_Changed" VerticalAlignment="Center" AutomationProperties.Name="CRT look intensity" />
     </DockPanel>
+    <CheckBox x:Name="DashboardCheck" Content="Dashboard meters" Click="Dashboard_Click" Margin="0,6,0,0"
+              ToolTip="Show system volume and battery below the selected content" />
     <TextBlock x:Name="EngineText" Style="{StaticResource Caption}" Margin="0,4,0,0" />
   </StackPanel>
 </UserControl>

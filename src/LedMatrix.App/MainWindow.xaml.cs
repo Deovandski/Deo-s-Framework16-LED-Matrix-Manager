@@ -226,16 +226,18 @@ public partial class MainWindow : Window
             LinkMode.Span => leftEditable, // Span with drawings: each side keeps its own drawing
             _ => false,
         };
-        SetEditable(MatrixSide.Left, leftEditable);
-        SetEditable(MatrixSide.Right, rightEditable);
+        SetEditable(MatrixSide.Left, leftEditable, s.LeftContent.Dashboard);
+        SetEditable(MatrixSide.Right, rightEditable, (s.Link == LinkMode.Independent ? s.RightContent : s.LeftContent).Dashboard);
     }
 
-    private void SetEditable(MatrixSide side, bool editable)
+    private void SetEditable(MatrixSide side, bool editable, bool dashboard)
     {
         var grid = GridOf(side);
         var wasReadOnly = grid.IsReadOnly;
+        var wasLimited = grid.EditableRows < Frame.Height;
+        grid.EditableRows = dashboard ? SideContent.DashboardTopHeight : Frame.Height;
         grid.IsReadOnly = !editable;
-        if (editable && wasReadOnly)
+        if (editable && !dashboard && (wasReadOnly || wasLimited))
         {
             grid.Frame = _controller.Settings.GetFrame(side); // back to the drawing
         }
@@ -263,14 +265,31 @@ public partial class MainWindow : Window
         {
             grid.Frame = frame;
         }
+        else if (grid.EditableRows < Frame.Height)
+        {
+            // A queued preview may predate the last brush stroke.
+            var drawing = _controller.Settings.GetFrame(side);
+            grid.Frame = Frame.Generate((x, y) => y < grid.EditableRows ? drawing[x, y] : frame[x, y]);
+        }
     }
 
-    private void OnGridEdited(MatrixSide side) => _controller.SetDrawing(side, GridOf(side).Frame);
+    private void OnGridEdited(MatrixSide side)
+    {
+        var grid = GridOf(side);
+        var frame = grid.Frame;
+        if (grid.EditableRows < Frame.Height)
+        {
+            var drawing = _controller.Settings.GetFrame(side);
+            frame = Frame.Generate((x, y) => y < grid.EditableRows ? grid.Frame[x, y] : drawing[x, y]);
+        }
+
+        _controller.SetDrawing(side, frame);
+    }
 
     private void ApplyDrawing(MatrixSide side, Frame frame)
     {
         _controller.SetDrawing(side, frame);
-        if (!GridOf(side).IsReadOnly)
+        if (!GridOf(side).IsReadOnly && GridOf(side).EditableRows == Frame.Height)
         {
             GridOf(side).Frame = frame;
         }
