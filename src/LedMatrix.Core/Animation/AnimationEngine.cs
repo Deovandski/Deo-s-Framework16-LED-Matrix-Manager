@@ -193,7 +193,8 @@ public sealed class AnimationEngine : IDisposable
                 var st = _state[side];
                 st.Dirty = true; // recompute the frame; it's only sent if it actually differs
                 var owner = OwnerContent(config, side);
-                st.Dashboard = owner.Dashboard;
+                st.Dashboard = owner.ShowsMeters;
+                st.FullDashboard = owner.Kind == ContentKind.Dashboard;
                 var crtWasOn = st.CrtOn;
                 st.CrtOn = owner.CrtLook;
                 st.CrtIntensity = owner.CrtIntensity;
@@ -316,6 +317,11 @@ public sealed class AnimationEngine : IDisposable
             {
                 st.Dirty = false;
                 frame = src.Canvas.ToFrame(output.Left, output.Top);
+                if (st.FullDashboard)
+                {
+                    _meters.DrawFull(frame); // before the CRT look and power effect, so they apply to it
+                }
+
                 if (st.CrtOn)
                 {
                     frame = st.Crt.Apply(frame, (now - _epoch).TotalSeconds, st.CrtIntensity);
@@ -325,7 +331,7 @@ public sealed class AnimationEngine : IDisposable
                 {
                     var elapsed = now - tr.Start;
                     var phase = CrtPower.PhaseDuration.TotalMilliseconds;
-                    var height = st.Dashboard ? SideContent.DashboardTopHeight : Frame.Height;
+                    var height = st.Dashboard && !st.FullDashboard ? SideContent.DashboardTopHeight : Frame.Height;
                     if (elapsed.TotalMilliseconds < phase)
                     {
                         frame = CrtPower.Transform(tr.From, elapsed.TotalMilliseconds / phase, height);
@@ -339,7 +345,8 @@ public sealed class AnimationEngine : IDisposable
                         st.Transition = null;
                     }
                 }
-                if (st.Dashboard)
+
+                if (st.Dashboard && !st.FullDashboard)
                 {
                     _meters.Draw(frame);
                 }
@@ -438,7 +445,7 @@ public sealed class AnimationEngine : IDisposable
     /// </summary>
     public static bool CanRunOnModule(SideContent content, LinkMode link)
     {
-        if (link == LinkMode.Span || content.CrtLook || content.Dashboard)
+        if (link == LinkMode.Span || content.CrtLook || content.ShowsMeters)
         {
             return false;
         }
@@ -486,7 +493,7 @@ public sealed class AnimationEngine : IDisposable
             return Source.Create(content, drawing, w, h, _stats, _time.GetUtcNow());
         }
 
-        static int Height(SideContent content) => content.Dashboard ? SideContent.DashboardTopHeight : Frame.Height;
+        static int Height(SideContent content) => content.ContentHeight;
 
         var leftHeight = Height(c.Left);
         _outputs.Clear();
@@ -545,7 +552,11 @@ public sealed class AnimationEngine : IDisposable
     {
         public CrtFilter Crt { get; } = new();
 
+        /// <summary>Shows the meters (on their own or under other content).</summary>
         public bool Dashboard { get; set; }
+
+        /// <summary>The Dashboard content type: meters on the whole module.</summary>
+        public bool FullDashboard { get; set; }
 
         public bool CrtOn { get; set; }
 
@@ -601,6 +612,7 @@ internal abstract class Source
     {
         ContentKind.Animation => $"anim:{Animations.Find(c.AnimationId)?.Id ?? c.AnimationId}:{w}x{h}",
         ContentKind.Text => $"text:{c.Text.Value}|{c.Text.Layout}|{c.Text.Font}|{c.Text.Motion}:{w}x{h}",
+        ContentKind.Dashboard => $"dashboard:{w}x{h}",
         _ => $"drawing:{w}x{h}",
     };
 
@@ -611,6 +623,7 @@ internal abstract class Source
         {
             ContentKind.Animation when info is not null => new AnimationSource(info, w, h, c.Speed, c.Reverse),
             ContentKind.Text => new TextSource(c, w, h, stats, now),
+            ContentKind.Dashboard => new DashboardSource(w, h),
             _ => new DrawingSource(drawing, w, h),
         };
     }
@@ -669,6 +682,29 @@ internal sealed class DrawingSource : Source
             pixels.CopyTo(Canvas.Data);
             NeedsRender = true;
         }
+    }
+}
+
+/// <summary>A blank canvas: the engine draws the meters on top (see <see cref="DashboardMeters.DrawFull"/>).</summary>
+internal sealed class DashboardSource : Source
+{
+    public DashboardSource(int w, int h)
+        : base(w, h, 0)
+    {
+    }
+
+    public override string Key => $"dashboard:{Canvas.Width}x{Canvas.Height}";
+
+    public override bool Dynamic => false;
+
+    public override void Update(SideContent content, Frame drawing)
+    {
+    }
+
+    public override bool Advance(double seconds, DateTimeOffset now) => false;
+
+    public override void Render()
+    {
     }
 }
 

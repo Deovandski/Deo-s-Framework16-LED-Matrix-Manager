@@ -128,9 +128,10 @@ public partial class SideContentPanel : UserControl
         DrawingPanel.Visibility = !following && kind == ContentKind.Drawing ? Visibility.Visible : Visibility.Collapsed;
         AnimationPanel.Visibility = !following && kind == ContentKind.Animation ? Visibility.Visible : Visibility.Collapsed;
         TextPanel.Visibility = !following && kind == ContentKind.Text ? Visibility.Visible : Visibility.Collapsed;
+        DashboardPanel.Visibility = !following && kind == ContentKind.Dashboard ? Visibility.Visible : Visibility.Collapsed;
         var moving = kind == ContentKind.Animation || (kind == ContentKind.Text && _content.Text.Motion != TextMotion.Static);
         SpeedRow.Visibility = !following && moving ? Visibility.Visible : Visibility.Collapsed;
-        DashboardCheck.Visibility = following ? Visibility.Collapsed : Visibility.Visible;
+        DashboardCheck.Visibility = following || kind == ContentKind.Dashboard ? Visibility.Collapsed : Visibility.Visible;
         CrtRow.Visibility = following ? Visibility.Collapsed : Visibility.Visible;
         CrtSlider.IsEnabled = _content.CrtLook;
 
@@ -151,7 +152,7 @@ public partial class SideContentPanel : UserControl
         var t = _content.Text;
         var spanTall = _link == LinkMode.Span && t.Layout != TextLayout.Ticker;
         var expanded = TextTokens.Expand(t.Value, DateTimeOffset.Now, null);
-        var height = _content.Dashboard ? SideContent.DashboardTopHeight : LedMatrix.Core.Frame.Height;
+        var height = _content.ContentHeight;
         var plan = TextRenderer.Plan(expanded, t.Layout, t.Font, spanTall ? height * 2 : height);
         if (t.Layout == TextLayout.Ticker)
         {
@@ -173,6 +174,11 @@ public partial class SideContentPanel : UserControl
         if (AnimationEngine.CanRunOnModule(_content, _link))
         {
             return "Runs on the module itself: 0% CPU.";
+        }
+
+        if (_content.Kind == ContentKind.Dashboard && !_content.CrtLook)
+        {
+            return "Updated by the app 4 times a second.";
         }
 
         var isStill = _content.Kind == ContentKind.Drawing ||

@@ -346,4 +346,55 @@ internal static class NativeMethods
         // IActivatedEventArgs
         int GetKind();
     }
+
+    // ---- Playback volume (Windows Core Audio, mmdeviceapi.h and endpointvolume.h) ----
+    // Declared by hand: .NET has no managed volume API, and these three calls don't need a
+    // library. Vtable order follows the Windows headers; slots the app never calls are kept
+    // only to hold their place.
+
+    public static readonly Guid CLSID_MMDeviceEnumerator = new("BCDE0395-E52F-467C-8E3D-C4579291692E");
+    public const int EDataFlow_Render = 0;
+    public const int ERole_Multimedia = 1;
+    public const int CLSCTX_ALL = 23;
+
+    [ComImport]
+    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IMMDeviceEnumerator
+    {
+        void EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
+
+        IMMDevice GetDefaultAudioEndpoint(int dataFlow, int role);
+    }
+
+    [ComImport]
+    [Guid("D666063F-1587-4E43-81F1-B948E807363F")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IMMDevice
+    {
+        [return: MarshalAs(UnmanagedType.IUnknown)]
+        object Activate(ref Guid iid, int clsCtx, IntPtr activationParams);
+    }
+
+    [ComImport]
+    [Guid("5CDF2C82-841E-4546-9722-0CF74078229A")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IAudioEndpointVolume
+    {
+        void RegisterControlChangeNotify(IntPtr notify);
+        void UnregisterControlChangeNotify(IntPtr notify);
+        uint GetChannelCount();
+        void SetMasterVolumeLevel(float levelDb, ref Guid eventContext);
+        void SetMasterVolumeLevelScalar(float level, ref Guid eventContext);
+        float GetMasterVolumeLevel();
+        float GetMasterVolumeLevelScalar();
+        void SetChannelVolumeLevel(uint channel, float levelDb, ref Guid eventContext);
+        void SetChannelVolumeLevelScalar(uint channel, float level, ref Guid eventContext);
+        float GetChannelVolumeLevel(uint channel);
+        float GetChannelVolumeLevelScalar(uint channel);
+        void SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid eventContext);
+
+        [return: MarshalAs(UnmanagedType.Bool)]
+        bool GetMute();
+    }
 }

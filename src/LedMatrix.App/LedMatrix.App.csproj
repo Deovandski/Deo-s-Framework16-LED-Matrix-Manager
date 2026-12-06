@@ -28,7 +28,6 @@
   <ItemGroup>
     <!-- Microsoft's serial port package (not part of the shared framework). -->
     <PackageReference Include="System.IO.Ports" Version="10.0.0" />
-    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
   </ItemGroup>
 
   <ItemGroup>

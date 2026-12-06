@@ -94,6 +94,50 @@ public sealed class EngineTests : IDisposable
         Assert.True(first.Frame.Pixels[split..].SequenceEqual(second.Frame.Pixels[split..]));
     }
 
+    [Fact]
+    public void Dashboard_content_fills_the_module_with_one_row_per_five_percent()
+    {
+        var stats = new DashboardStats();
+        using var engine = new AnimationEngine(_sink, _time, stats, useTimer: false);
+        var drawing = Frame.Generate((_, _) => 128);
+        engine.Configure(Config(left: new SideContent { Kind = ContentKind.Dashboard }, leftDrawing: drawing));
+
+        var first = _sink.Shown.Single(s => s.Side == MatrixSide.Left);
+        Assert.Null(first.Period); // drawn by the app, never handed to the module's scroll
+        Assert.Equal((byte)0, first.Frame[0, 0]); // the drawing is not shown
+        Assert.Equal((byte)0, first.Frame[4, 10]);
+
+        // Volume 45%: 9 rows, two LEDs wide, from row 27 up.
+        Assert.Equal((byte)255, first.Frame[1, 27]);
+        Assert.Equal((byte)255, first.Frame[2, 19]);
+        Assert.Equal((byte)0, first.Frame[1, 18]);
+
+        // Battery 75%: 15 rows.
+        Assert.Equal((byte)255, first.Frame[6, 27]);
+        Assert.Equal((byte)255, first.Frame[7, 13]);
+        Assert.Equal((byte)0, first.Frame[7, 12]);
+
+        // Icons along the bottom.
+        Assert.Equal((byte)255, first.Frame[1, 31]);
+        Assert.Equal((byte)0, first.Frame[2, 31]);
+        Assert.Equal((byte)255, first.Frame[7, 29]);
+
+        stats.PlaybackVolume = (45, true);
+        _time.Advance(TimeSpan.FromMilliseconds(250));
+        engine.Tick();
+
+        var muted = _sink.Shown.Last(s => s.Side == MatrixSide.Left).Frame;
+        Assert.Equal((byte)64, muted[1, 27]);
+        Assert.Equal((byte)64, muted[1, 31]);
+        Assert.Equal((byte)255, muted[7, 13]);
+    }
+
+    [Fact]
+    public void Dashboard_content_never_runs_on_the_module()
+    {
+        Assert.False(AnimationEngine.CanRunOnModule(new SideContent { Kind = ContentKind.Dashboard }, LinkMode.Independent));
+    }
+
     private sealed class DashboardStats : ISystemStats
     {
         public int? BatteryPercent => 75;

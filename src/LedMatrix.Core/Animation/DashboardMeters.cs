@@ -1,6 +1,10 @@
 namespace LedMatrix.Core.Animation;
 
-/// <summary>Draws two ten-row gauges and their icons in the bottom half of a module.</summary>
+/// <summary>
+/// Volume (left) and battery (right) gauges with their icons: ten rows in the bottom half under other
+/// content (<see cref="Draw"/>), or twenty rows on a module of their own (<see cref="DrawFull"/>).
+/// Both move in 5% steps.
+/// </summary>
 internal readonly record struct DashboardMeters(int? Battery, int? Volume, bool Muted)
 {
     private const byte Full = 255;
@@ -23,6 +27,28 @@ internal readonly record struct DashboardMeters(int? Battery, int? Volume, bool 
 
         DrawIcon(frame, 1, ["#.#", "#.#", ".#."], volumeBrightness);
         DrawIcon(frame, 6, [".#.", "###", "#.#", "#.#", "###"], Battery is null ? Dim : Full);
+    }
+
+    /// <summary>The Dashboard content type: one row per 5% step, two LEDs wide.</summary>
+    public void DrawFull(Frame frame)
+    {
+        frame.Clear();
+        var volumeBrightness = Muted || Volume is null ? Dim : Full;
+        DrawTallBar(frame, 1, Volume, volumeBrightness);
+        DrawTallBar(frame, 6, Battery, Full);
+
+        DrawIcon(frame, 1, ["#.#", "#.#", ".#."], volumeBrightness);
+        DrawIcon(frame, 6, [".#.", "###", "#.#", "#.#", "###"], Battery is null ? Dim : Full);
+    }
+
+    private static void DrawTallBar(Frame frame, int left, int? percent, byte brightness)
+    {
+        var steps = Math.Clamp(percent.GetValueOrDefault(), 0, 100) / 5;
+        for (var row = 0; row < steps; row++)
+        {
+            frame[left, BarBottom - row] = brightness;
+            frame[left + 1, BarBottom - row] = brightness;
+        }
     }
 
     private static void DrawBar(Frame frame, int outer, int inner, int? percent, byte brightness)

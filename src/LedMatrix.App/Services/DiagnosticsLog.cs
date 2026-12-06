@@ -81,10 +81,11 @@ internal sealed class DiagnosticsLog : IDisposable
 
     private static string Describe(SideContent c) => c.Kind switch
     {
-        ContentKind.Animation => $"animation:{c.AnimationId}@{c.Speed}{(c.Reverse ? ":reverse" : string.Empty)}{(c.CrtLook ? "+crt" : string.Empty)}",
-        ContentKind.Text => $"text:{c.Text.Layout}:{c.Text.Motion}@{c.Speed}{(c.CrtLook ? "+crt" : string.Empty)}",
-        _ => $"drawing{(c.CrtLook ? "+crt" : string.Empty)}",
-    };
+        ContentKind.Animation => $"animation:{c.AnimationId}@{c.Speed}{(c.Reverse ? ":reverse" : string.Empty)}",
+        ContentKind.Text => $"text:{c.Text.Layout}:{c.Text.Motion}@{c.Speed}",
+        ContentKind.Dashboard => "dashboard",
+        _ => "drawing",
+    } + (c.Kind != ContentKind.Dashboard && c.Dashboard ? "+meters" : string.Empty) + (c.CrtLook ? "+crt" : string.Empty);
 
     private static void DeleteOldFiles()
     {

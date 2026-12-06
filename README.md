@@ -34,6 +34,8 @@ Rendered by the app's own animation engine (`tools/FrameDump`), so this is exact
 
 Also included: marching stripes, checker march, chevrons, diamonds, sine wave, equalizer, snowfall, breathing, bouncing ball, Game of Life and No signal. All the patterns from the official web tool are there too, plus a pixel editor with greyscale brushes.
 
+**Dashboard:** battery and volume meters, either on a whole module (pick Dashboard as the content) or in the bottom half under any other content (tick Dashboard meters). Contributed by [radivent](https://github.com/radivent) in [#1](https://github.com/Deovandski/Deo-s-Framework16-LED-Matrix-Manager/pull/1).
+
 ## Install
 
 **Microsoft Store (easiest).** Signed by Microsoft, updates itself, and works with Smart App Control on.

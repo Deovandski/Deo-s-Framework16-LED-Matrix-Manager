@@ -226,8 +226,8 @@ public partial class MainWindow : Window
             LinkMode.Span => leftEditable, // Span with drawings: each side keeps its own drawing
             _ => false,
         };
-        SetEditable(MatrixSide.Left, leftEditable, s.LeftContent.Dashboard);
-        SetEditable(MatrixSide.Right, rightEditable, (s.Link == LinkMode.Independent ? s.RightContent : s.LeftContent).Dashboard);
+        SetEditable(MatrixSide.Left, leftEditable, s.LeftContent.ContentHeight < Frame.Height);
+        SetEditable(MatrixSide.Right, rightEditable, (s.Link == LinkMode.Independent ? s.RightContent : s.LeftContent).ContentHeight < Frame.Height);
     }
 
     private void SetEditable(MatrixSide side, bool editable, bool dashboard)

@@ -6,6 +6,7 @@
       <ComboBoxItem Content="Drawing" />
       <ComboBoxItem Content="Animation" />
       <ComboBoxItem Content="Text" />
+      <ComboBoxItem Content="Dashboard" />
     </ComboBox>
 
     <TextBlock x:Name="FollowingText" Style="{StaticResource Caption}" Margin="0,6,0,0" Visibility="Collapsed"
@@ -20,6 +21,10 @@
         <Button Content="Invert" Click="Invert_Click" Margin="6,0,0,0" />
       </StackPanel>
     </StackPanel>
+
+    <!-- Dashboard -->
+    <TextBlock x:Name="DashboardPanel" Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"
+               Text="Volume on the left, battery on the right, in 5% steps. The volume meter dims when muted." />
 
     <!-- Animation -->
     <StackPanel x:Name="AnimationPanel" Margin="0,6,0,0">

@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
+using LedMatrix.App.Interop;
 using LedMatrix.Core.Animation;
-using NAudio.CoreAudioApi;
 
 namespace LedMatrix.App.Services;
 
@@ -45,22 +45,42 @@ internal sealed class SystemStats : ISystemStats
         }
     }
 
+    /// <summary>The default speakers' volume and mute state, through Windows Core Audio.</summary>
     public (int Percent, bool Muted)? PlaybackVolume
     {
         get
         {
+            NativeMethods.IMMDeviceEnumerator? devices = null;
+            NativeMethods.IMMDevice? output = null;
+            NativeMethods.IAudioEndpointVolume? volume = null;
             try
             {
-                using var devices = new MMDeviceEnumerator();
-                using var output = devices.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-                var volume = output.AudioEndpointVolume;
-                return ((int)Math.Round(volume.MasterVolumeLevelScalar * 100), volume.Mute);
+                var type = Type.GetTypeFromCLSID(NativeMethods.CLSID_MMDeviceEnumerator, throwOnError: true)!;
+                devices = (NativeMethods.IMMDeviceEnumerator)Activator.CreateInstance(type)!;
+                output = devices.GetDefaultAudioEndpoint(NativeMethods.EDataFlow_Render, NativeMethods.ERole_Multimedia);
+                var iid = typeof(NativeMethods.IAudioEndpointVolume).GUID;
+                volume = (NativeMethods.IAudioEndpointVolume)output.Activate(ref iid, NativeMethods.CLSCTX_ALL, IntPtr.Zero);
+                return ((int)Math.Round(volume.GetMasterVolumeLevelScalar() * 100), volume.GetMute());
             }
-            catch (COMException)
+            catch (Exception ex) when (ex is COMException or InvalidCastException)
             {
-                // An endpoint can disappear or be unavailable during a device switch.
+                // No speakers, or the default device is switching.
                 return null;
             }
+            finally
+            {
+                Release(volume);
+                Release(output);
+                Release(devices);
+            }
+        }
+    }
+
+    private static void Release(object? com)
+    {
+        if (com is not null)
+        {
+            Marshal.ReleaseComObject(com);
         }
     }
 

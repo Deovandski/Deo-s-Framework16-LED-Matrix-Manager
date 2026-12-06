@@ -6,6 +6,9 @@ public enum ContentKind
     Drawing,
     Animation,
     Text,
+
+    /// <summary>Battery and volume meters on the whole module.</summary>
+    Dashboard,
 }
 
 /// <summary>How the two modules relate.</summary>
@@ -75,7 +78,14 @@ public sealed class SideContent
 
     public const int DashboardTopHeight = Frame.Height / 2;
 
+    /// <summary>Meters in the bottom half, under the content (the "Dashboard meters" checkbox).</summary>
     public bool Dashboard { get; set; }
+
+    /// <summary>True when this module shows the meters, on their own or under other content.</summary>
+    public bool ShowsMeters => Kind == ContentKind.Dashboard || Dashboard;
+
+    /// <summary>Rows left for the content above the meters.</summary>
+    public int ContentHeight => Kind != ContentKind.Dashboard && Dashboard ? DashboardTopHeight : Frame.Height;
 
     public bool CrtLook { get; set; }
 
