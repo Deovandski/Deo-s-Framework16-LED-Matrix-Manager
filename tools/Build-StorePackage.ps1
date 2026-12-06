@@ -95,10 +95,11 @@ else {
     $source = 'the local-test identity (the Store will reject this package)'
     Write-Warning 'No Store identity found: building with a local-test identity.'
 }
-# The app name must match the name reserved in Partner Center (optional "DisplayName" field).
+# The app name must match the name reserved in Partner Center (optional "DisplayName" field;
+# the default is the name reserved for this app).
 $displayName = if ($env:STORE_DISPLAY_NAME) { $env:STORE_DISPLAY_NAME }
                elseif ($identity.PSObject.Properties['DisplayName'] -and $identity.DisplayName) { $identity.DisplayName }
-               else { "Deo's LED Matrix Manager" }
+               else { "Deo's Framework LED Matrix Manager" }
 foreach ($field in 'IdentityName', 'Publisher', 'PublisherDisplayName') {
     if (-not $identity.$field) { throw "Store identity from $source is missing '$field'." }
 }

@@ -28,4 +28,6 @@ Desktop.ini
 .claude-access-test.txt
 
 # Microsoft Store identity (Partner Center > Product identity). Copy store-identity.example.json.
-packaging/store-identity.json
+# Any copy or misnamed save (store-identity.json.json, store-identity (1).json...) is ignored too.
+packaging/store-identity*.json
+!packaging/store-identity.example.json

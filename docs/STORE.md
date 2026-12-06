@@ -55,7 +55,7 @@ Requirements: the .NET 10 SDK and a Windows SDK (Visual Studio Installer › Ind
 
 **Test checklist for a `-Register` build:**
 1. Start it from the Start menu: the window opens and the modules are found.
-2. Settings › Apps › Startup lists "Deo's LED Matrix Manager". Sign out and back in: it starts in the tray, with no window.
+2. Settings › Apps › Startup lists "Deo's Framework LED Matrix Manager". Sign out and back in: it starts in the tray, with no window.
 3. The app's "Start with Windows" area shows the Settings link instead of the checkbox.
 4. The Logs link opens a folder that contains `app.log`.
 5. Close the lid: the LEDs turn off.
