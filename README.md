@@ -82,6 +82,8 @@ The license notices for the MIT-licensed sources are in [THIRD-PARTY-NOTICES.md]
 
 **AI assistance.** Much of this project was designed and written with help from Claude (Anthropic). Commits it contributed to are marked `Co-Authored-By: Claude`. The maintainer reviews the changes and tests them on a Framework Laptop 16.
 
+**Contributions.** Every issue, pull request or suggested code from anyone other than Deovandski is flagged (the `needs-deo-interview` label) for him to talk with you first. Nobody, human or agent, runs its code until he has reviewed and approved it.
+
 ## License
 
 [MIT](LICENSE) © 2026 Deovandski Skibinski Junior
