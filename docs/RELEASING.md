@@ -7,13 +7,13 @@ Status: research notes, November 2026. Nothing here has been set up yet.
 The release pipeline is already in place (`.github/workflows/release.yml`):
 
 1. Make sure `main` is pushed and the CI build is green.
-2. Set the version in `Directory.Build.props` (it's `1.0.0` now).
+2. Set the version in `Directory.Build.props` (it's `1.1.0` now).
 3. Tag and push:
    ```powershell
-   git tag v1.0.0
-   git push origin v1.0.0
+   git tag v1.1.0
+   git push origin v1.1.0
    ```
-4. GitHub Actions then runs the tests, publishes the self-contained app, builds `DeoLedMatrixManager-Setup-1.0.0.exe` with Inno Setup, and creates a GitHub Release with generated notes.
+4. GitHub Actions then runs the tests, publishes the self-contained app, builds `DeoLedMatrixManager-Setup-1.1.0.exe` with Inno Setup, and creates a GitHub Release with generated notes.
 5. Check the release page and edit the notes. Tick "pre-release" while it's 0.x.
 
 **What unsigned means for users:**

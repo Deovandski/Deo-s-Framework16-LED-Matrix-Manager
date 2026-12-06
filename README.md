@@ -19,6 +19,7 @@ A lightweight Windows tray app for the Framework Laptop 16 **LED Matrix** input 
 - **Both modules, side by side.** Left and Right canvases laid out the way the modules sit next to your keyboard, found automatically. Show different things on each, **mirror** one onto both, or **span** one picture across both (edge to edge, or with a keyboard gap).
 - **Animations that loop perfectly.** 16 built in, from digital rain to a DNA helix, and most can play in reverse. Every looping animation returns exactly to its first frame (a unit test checks each one), so there's never a jump. Seam-free downward scrolls are handed to the module's own firmware and use **0% CPU**.
 - **Text.** Type something and it's fitted to the module: stacked, sideways or as a ticker, still or sliding. Use `{time}`, `{date}`, `{battery}`, `{cpu}` or `{ram}` for live values.
+- **Dashboard.** Battery and volume meters in 5% steps: on a whole module (pick Dashboard as the content), or in the bottom half under anything else (tick Dashboard meters). The volume meter dims when you mute. Contributed by [radivent](https://github.com/radivent) in [#1](https://github.com/Deovandski/Deo-s-Framework16-LED-Matrix-Manager/pull/1).
 - **CRT effects.** A retro scanline look over anything, a "No signal" screen, and an optional old-TV power off/on when the content changes.
 - **Turns off with the laptop screen.** Docked with the lid closed, "Second screen only", or the screen timing out: the LEDs fade out, whatever is playing. They come back when the laptop screen does.
 - **Lives in the tray.** Starts with Windows, idles at about 0% CPU, and remembers your drawings, animations and module names. Default brightness is 39%. 🩵🎤
@@ -33,8 +34,6 @@ Rendered by the app's own animation engine (`tools/FrameDump`), so this is exact
 | <img src="docs/media/rain.gif" alt="Digital rain" height="220"> | <img src="docs/media/fire.gif" alt="Fire" height="220"> | <img src="docs/media/helix.gif" alt="Helix" height="220"> | <img src="docs/media/plasma.gif" alt="Plasma" height="220"> | <img src="docs/media/heartbeat.gif" alt="Heartbeat" height="220"> | <img src="docs/media/text.gif" alt="Stacked text sliding up" height="220"> | <img src="docs/media/crt.gif" alt="Helix with the CRT look" height="220"> | <img src="docs/media/power.gif" alt="CRT power off and on" height="220"> |
 
 Also included: marching stripes, checker march, chevrons, diamonds, sine wave, equalizer, snowfall, breathing, bouncing ball, Game of Life and No signal. All the patterns from the official web tool are there too, plus a pixel editor with greyscale brushes.
-
-**Dashboard:** battery and volume meters, either on a whole module (pick Dashboard as the content) or in the bottom half under any other content (tick Dashboard meters). Contributed by [radivent](https://github.com/radivent) in [#1](https://github.com/Deovandski/Deo-s-Framework16-LED-Matrix-Manager/pull/1).
 
 ## Install
 
