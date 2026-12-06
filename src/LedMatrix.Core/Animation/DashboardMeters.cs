@@ -2,8 +2,8 @@ namespace LedMatrix.Core.Animation;
 
 /// <summary>
 /// Volume (left) and battery (right) gauges with their icons: ten rows in the bottom half under other
-/// content (<see cref="Draw"/>), or twenty rows on a module of their own (<see cref="DrawFull"/>).
-/// Both move in 5% steps.
+/// content (<see cref="Draw"/>), or the full height above the icons on a module of their own
+/// (<see cref="DrawFull"/>). Both move in 5% steps.
 /// </summary>
 internal readonly record struct DashboardMeters(int? Battery, int? Volume, bool Muted)
 {
@@ -29,7 +29,7 @@ internal readonly record struct DashboardMeters(int? Battery, int? Volume, bool 
         DrawIcon(frame, 6, [".#.", "###", "#.#", "#.#", "###"], Battery is null ? Dim : Full);
     }
 
-    /// <summary>The Dashboard content type: one row per 5% step, two LEDs wide.</summary>
+    /// <summary>The Dashboard content type: two LEDs wide, 100% filling every row above the icons.</summary>
     public void DrawFull(Frame frame)
     {
         frame.Clear();
@@ -43,8 +43,10 @@ internal readonly record struct DashboardMeters(int? Battery, int? Volume, bool 
 
     private static void DrawTallBar(Frame frame, int left, int? percent, byte brightness)
     {
+        // 5% steps spread over the 28 rows from the top down to the bar's bottom (1.4 rows a step).
         var steps = Math.Clamp(percent.GetValueOrDefault(), 0, 100) / 5;
-        for (var row = 0; row < steps; row++)
+        var rows = (int)Math.Round(steps * (BarBottom + 1) / 20.0, MidpointRounding.AwayFromZero);
+        for (var row = 0; row < rows; row++)
         {
             frame[left, BarBottom - row] = brightness;
             frame[left + 1, BarBottom - row] = brightness;

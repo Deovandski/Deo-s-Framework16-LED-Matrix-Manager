@@ -95,7 +95,7 @@ public sealed class EngineTests : IDisposable
     }
 
     [Fact]
-    public void Dashboard_content_fills_the_module_with_one_row_per_five_percent()
+    public void Dashboard_content_scales_the_meters_to_the_full_module_height()
     {
         var stats = new DashboardStats();
         using var engine = new AnimationEngine(_sink, _time, stats, useTimer: false);
@@ -107,15 +107,15 @@ public sealed class EngineTests : IDisposable
         Assert.Equal((byte)0, first.Frame[0, 0]); // the drawing is not shown
         Assert.Equal((byte)0, first.Frame[4, 10]);
 
-        // Volume 45%: 9 rows, two LEDs wide, from row 27 up.
+        // 28 rows (0..27) hold 0-100%. Volume 45%: 9 steps of 1.4 rows = 13 rows, two LEDs wide.
         Assert.Equal((byte)255, first.Frame[1, 27]);
-        Assert.Equal((byte)255, first.Frame[2, 19]);
-        Assert.Equal((byte)0, first.Frame[1, 18]);
+        Assert.Equal((byte)255, first.Frame[2, 15]);
+        Assert.Equal((byte)0, first.Frame[1, 14]);
 
-        // Battery 75%: 15 rows.
+        // Battery 75%: 21 rows.
         Assert.Equal((byte)255, first.Frame[6, 27]);
-        Assert.Equal((byte)255, first.Frame[7, 13]);
-        Assert.Equal((byte)0, first.Frame[7, 12]);
+        Assert.Equal((byte)255, first.Frame[7, 7]);
+        Assert.Equal((byte)0, first.Frame[7, 6]);
 
         // Icons along the bottom.
         Assert.Equal((byte)255, first.Frame[1, 31]);
@@ -129,7 +129,19 @@ public sealed class EngineTests : IDisposable
         var muted = _sink.Shown.Last(s => s.Side == MatrixSide.Left).Frame;
         Assert.Equal((byte)64, muted[1, 27]);
         Assert.Equal((byte)64, muted[1, 31]);
-        Assert.Equal((byte)255, muted[7, 13]);
+        Assert.Equal((byte)255, muted[7, 7]);
+
+        // 100% reaches the top row; 5% lights one row.
+        stats.PlaybackVolume = (100, false);
+        stats.Battery = 5;
+        _time.Advance(TimeSpan.FromMilliseconds(250));
+        engine.Tick();
+
+        var full = _sink.Shown.Last(s => s.Side == MatrixSide.Left).Frame;
+        Assert.Equal((byte)255, full[1, 0]);
+        Assert.Equal((byte)255, full[2, 0]);
+        Assert.Equal((byte)255, full[6, 27]);
+        Assert.Equal((byte)0, full[6, 26]);
     }
 
     [Fact]
@@ -140,7 +152,8 @@ public sealed class EngineTests : IDisposable
 
     private sealed class DashboardStats : ISystemStats
     {
-        public int? BatteryPercent => 75;
+        public int? Battery { get; set; } = 75;
+        public int? BatteryPercent => Battery;
         public int? CpuPercent => null;
         public int? RamPercent => null;
         public (int Percent, bool Muted)? PlaybackVolume { get; set; } = (45, false);
