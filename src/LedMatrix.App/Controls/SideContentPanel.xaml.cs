@@ -90,6 +90,7 @@ public partial class SideContentPanel : UserControl
             FillMotions();
             SpeedSlider.Value = _content.Speed;
             ReverseCheck.IsChecked = _content.Reverse;
+            DashboardCheck.IsChecked = _content.Dashboard;
             CrtCheck.IsChecked = _content.CrtLook;
             CrtSlider.Value = _content.CrtIntensity;
 
@@ -129,6 +130,7 @@ public partial class SideContentPanel : UserControl
         TextPanel.Visibility = !following && kind == ContentKind.Text ? Visibility.Visible : Visibility.Collapsed;
         var moving = kind == ContentKind.Animation || (kind == ContentKind.Text && _content.Text.Motion != TextMotion.Static);
         SpeedRow.Visibility = !following && moving ? Visibility.Visible : Visibility.Collapsed;
+        DashboardCheck.Visibility = following ? Visibility.Collapsed : Visibility.Visible;
         CrtRow.Visibility = following ? Visibility.Collapsed : Visibility.Visible;
         CrtSlider.IsEnabled = _content.CrtLook;
 
@@ -149,7 +151,8 @@ public partial class SideContentPanel : UserControl
         var t = _content.Text;
         var spanTall = _link == LinkMode.Span && t.Layout != TextLayout.Ticker;
         var expanded = TextTokens.Expand(t.Value, DateTimeOffset.Now, null);
-        var plan = TextRenderer.Plan(expanded, t.Layout, t.Font, spanTall ? LedMatrix.Core.Frame.Height * 2 : LedMatrix.Core.Frame.Height);
+        var height = _content.Dashboard ? SideContent.DashboardTopHeight : LedMatrix.Core.Frame.Height;
+        var plan = TextRenderer.Plan(expanded, t.Layout, t.Font, spanTall ? height * 2 : height);
         if (t.Layout == TextLayout.Ticker)
         {
             return $"{plan.Font.Name}. Ticker text always moves; one loop is {plan.LoopLength()} px.";
@@ -294,6 +297,15 @@ public partial class SideContentPanel : UserControl
 
         var speed = (int)Math.Round(e.NewValue);
         Change(c => c.Speed = speed);
+    }
+
+    private void Dashboard_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_loading)
+        {
+            var enabled = DashboardCheck.IsChecked == true;
+            Change(c => c.Dashboard = enabled);
+        }
     }
 
     private void Crt_Click(object sender, RoutedEventArgs e)

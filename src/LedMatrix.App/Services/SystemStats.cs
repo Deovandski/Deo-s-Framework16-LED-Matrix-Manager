@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using LedMatrix.Core.Animation;
+using NAudio.CoreAudioApi;
 
 namespace LedMatrix.App.Services;
 
@@ -44,6 +45,25 @@ internal sealed class SystemStats : ISystemStats
         }
     }
 
+    public (int Percent, bool Muted)? PlaybackVolume
+    {
+        get
+        {
+            try
+            {
+                using var devices = new MMDeviceEnumerator();
+                using var output = devices.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                var volume = output.AudioEndpointVolume;
+                return ((int)Math.Round(volume.MasterVolumeLevelScalar * 100), volume.Mute);
+            }
+            catch (COMException)
+            {
+                // An endpoint can disappear or be unavailable during a device switch.
+                return null;
+            }
+        }
+    }
+
     private void Refresh()
     {
         lock (_lock)
@@ -56,10 +76,9 @@ internal sealed class SystemStats : ISystemStats
 
             _lastSample = now;
 
-            if (GetSystemPowerStatus(out var power) && power.BatteryLifePercent <= 100)
-            {
-                _battery = power.BatteryLifePercent;
-            }
+            _battery = GetSystemPowerStatus(out var power) && power.BatteryLifePercent <= 100
+                ? power.BatteryLifePercent
+                : null;
 
             if (GetSystemTimes(out var idle, out var kernel, out var user))
             {
