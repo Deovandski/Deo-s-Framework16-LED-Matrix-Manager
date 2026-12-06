@@ -68,7 +68,8 @@ public sealed class AnimationEngine : IDisposable
         [MatrixSide.Right] = new SideState(),
     };
 
-    private static readonly TimeSpan DashboardInterval = TimeSpan.FromMilliseconds(250);
+    /// <summary>How often the dashboard meters re-read battery and volume (twice a second).</summary>
+    private static readonly TimeSpan DashboardInterval = TimeSpan.FromMilliseconds(500);
     private DateTimeOffset _nextDashboardSample;
     private DashboardMeters _meters;
 

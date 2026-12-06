@@ -178,7 +178,7 @@ public partial class SideContentPanel : UserControl
 
         if (_content.Kind == ContentKind.Dashboard && !_content.CrtLook)
         {
-            return "Updated by the app 4 times a second.";
+            return "Updated by the app twice a second.";
         }
 
         var isStill = _content.Kind == ContentKind.Drawing ||

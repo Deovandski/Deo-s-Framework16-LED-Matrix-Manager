@@ -64,7 +64,7 @@ public sealed class EngineTests : IDisposable
         Assert.Equal((byte)255, first.Frame[7, 29]);
 
         stats.PlaybackVolume = (45, true);
-        _time.Advance(TimeSpan.FromMilliseconds(250));
+        _time.Advance(TimeSpan.FromMilliseconds(500));
         engine.Tick();
 
         var muted = _sink.Shown.Last(s => s.Side == MatrixSide.Left).Frame;
@@ -125,6 +125,10 @@ public sealed class EngineTests : IDisposable
         stats.PlaybackVolume = (45, true);
         _time.Advance(TimeSpan.FromMilliseconds(250));
         engine.Tick();
+        Assert.Equal((byte)255, _sink.Shown.Last(s => s.Side == MatrixSide.Left).Frame[1, 27]); // not re-read yet
+
+        _time.Advance(TimeSpan.FromMilliseconds(250));
+        engine.Tick();
 
         var muted = _sink.Shown.Last(s => s.Side == MatrixSide.Left).Frame;
         Assert.Equal((byte)64, muted[1, 27]);
@@ -134,7 +138,7 @@ public sealed class EngineTests : IDisposable
         // 100% reaches the top row; 5% lights one row.
         stats.PlaybackVolume = (100, false);
         stats.Battery = 5;
-        _time.Advance(TimeSpan.FromMilliseconds(250));
+        _time.Advance(TimeSpan.FromMilliseconds(500));
         engine.Tick();
 
         var full = _sink.Shown.Last(s => s.Side == MatrixSide.Left).Frame;
