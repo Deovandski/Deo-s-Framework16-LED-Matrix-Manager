@@ -159,7 +159,7 @@ Specified in [proposals/ANIMATION-TEXT-CRT.md](proposals/ANIMATION-TEXT-CRT.md) 
 
 | ID | Requirement | Pri |
 |---|---|---|
-| NFR-01 | **Lightweight:** idle CPU about 0% (event-driven, with a keep-alive every 30 s), less than 60 MB working set with the window closed, and the tray icon showing within 1 s of sign-in. | M |
+| NFR-01 | **Lightweight:** idle CPU about 0% (event-driven, with a keep-alive every 30 s), less than 60 MB of the app's own memory with the window closed (`private_mb` in the Debug mode stats file, not the working set, which also counts memory shared with other programs), and the tray icon showing within 1 s of sign-in. | M |
 | NFR-02 | **Native to Windows:** WPF Fluent theme that follows the system light or dark mode and accent color, Mica backdrop on Windows 11, Segoe UI Variable and Fluent icons. | M |
 | NFR-03 | Per-monitor DPI awareness (v2). Sharp at 100–200% scaling and when moving between docked monitors. | M |
 | NFR-04 | Accessibility: full keyboard navigation, UI Automation names on all controls, works in High Contrast themes, and the pixel editor can be used from the keyboard (arrow keys plus Space). | M |
