@@ -126,7 +126,7 @@ The installer is per-user (no admin) and self-contained (no separate .NET instal
 
 | Workflow | Runs when | Does |
 |---|---|---|
-| `ci.yml` | Every push or PR | Builds the whole solution on Windows and runs the tests |
+| `ci.yml` | Every push or PR | Builds the whole solution on Windows and runs the tests. After a merge it also redraws the two badges in the README, on the `badges` branch (never delete it) |
 | `release.yml` | You push a tag like `v1.1.0` | Tests, publishes, builds the installer, creates a GitHub Release with the `.exe` attached |
 | `pages.yml` | `site/` changes on `main` | Deploys the website to GitHub Pages |
 

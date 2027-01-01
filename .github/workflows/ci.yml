@@ -27,7 +27,12 @@ jobs:
         run: dotnet build LedMatrixManager.slnx -c Debug --no-restore
 
       - name: Test
-        run: dotnet test tests/LedMatrix.Core.Tests/LedMatrix.Core.Tests.csproj -c Debug --no-build --logger "trx;LogFileName=results.trx"
+        # Also writes tests.xml and coverage.lcov, for the badges in README.md.
+        shell: bash
+        run: >-
+          dotnet test tests/LedMatrix.Core.Tests/LedMatrix.Core.Tests.csproj -c Debug --no-build
+          --logger "trx;LogFileName=results.trx" --logger "junit;LogFilePath=${{ github.workspace }}/tests.xml"
+          -p:CollectCoverage=true -p:CoverletOutputFormat=lcov "-p:CoverletOutput=${{ github.workspace }}/coverage.lcov"
 
       - name: Upload test results
         if: always()
@@ -35,3 +40,35 @@ jobs:
         with:
           name: test-results
           path: "**/TestResults/*.trx"
+
+      - name: Upload the numbers for the badges
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: badge-numbers
+          path: |
+            tests.xml
+            coverage.lcov
+          if-no-files-found: error
+          retention-days: 5
+
+  # Redraws the two badges in README.md after a merge, with Deo's shared script (Repo-Badges). The pictures are on the
+  # "badges" branch, so never delete it. The only job that may write, and it only reports: a low number never fails it.
+  badges:
+    name: Badges for the README
+    needs: build
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: badge-numbers
+      - uses: Deovandski/Repo-Badges@main
+        with:
+          tests: tests.xml
+          coverage: coverage.lcov
+          source: src/**/*.cs
