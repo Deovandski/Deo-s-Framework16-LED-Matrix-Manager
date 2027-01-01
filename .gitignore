@@ -18,6 +18,8 @@ installer/Output/
 TestResults/
 *.trx
 coverage*.xml
+/tests.xml
+/coverage.lcov
 
 # OS
 Thumbs.db

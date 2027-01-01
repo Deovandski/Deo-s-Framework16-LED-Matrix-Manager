@@ -1,5 +1,7 @@
 # Deo's Framework 16 LED Matrix Manager
 
+[![Tests](https://raw.githubusercontent.com/Deovandski/Deo-s-Framework16-LED-Matrix-Manager/badges/tests.svg)](https://github.com/Deovandski/Deo-s-Framework16-LED-Matrix-Manager/actions/workflows/ci.yml) [![Coverage](https://raw.githubusercontent.com/Deovandski/Deo-s-Framework16-LED-Matrix-Manager/badges/coverage.svg)](https://github.com/Deovandski/Deo-s-Framework16-LED-Matrix-Manager/actions/workflows/ci.yml)
+
 A lightweight Windows tray app for the Framework Laptop 16 **LED Matrix** input modules. Draw, animate, write text, and let the LEDs turn themselves off when you dock and close the lid.
 
 <p align="center">
