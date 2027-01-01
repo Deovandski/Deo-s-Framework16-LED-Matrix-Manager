@@ -27,12 +27,15 @@ jobs:
         run: dotnet build LedMatrixManager.slnx -c Debug --no-restore
 
       - name: Test
-        # Also writes tests.xml and coverage.lcov, for the badges in README.md.
+        # Also writes tests.xml and coverage.info, for the badges in README.md.
         shell: bash
-        run: >-
-          dotnet test tests/LedMatrix.Core.Tests/LedMatrix.Core.Tests.csproj -c Debug --no-build
-          --logger "trx;LogFileName=results.trx" --logger "junit;LogFilePath=${{ github.workspace }}/tests.xml"
-          -p:CollectCoverage=true -p:CoverletOutputFormat=lcov "-p:CoverletOutput=${{ github.workspace }}/coverage.lcov"
+        run: |
+          dotnet test tests/LedMatrix.Core.Tests/LedMatrix.Core.Tests.csproj -c Debug --no-build \
+            --logger "trx;LogFileName=results.trx" --logger "junit;LogFilePath=${{ github.workspace }}/tests.xml" \
+            --collect "XPlat Code Coverage;Format=lcov" --results-directory TestResults
+          ran=$(cat TestResults/*/coverage.info | grep -cE '^DA:[0-9]+,[1-9]' || true)
+          echo "Lines of code the tests ran: $ran"
+          if [ "$ran" = 0 ]; then echo "::warning::No coverage was collected, so the coverage badge would say 0%."; fi
 
       - name: Upload test results
         if: always()
@@ -48,7 +51,7 @@ jobs:
           name: badge-numbers
           path: |
             tests.xml
-            coverage.lcov
+            TestResults/*/coverage.info
           if-no-files-found: error
           retention-days: 5
 
@@ -70,5 +73,5 @@ jobs:
       - uses: Deovandski/Repo-Badges@main
         with:
           tests: tests.xml
-          coverage: coverage.lcov
+          coverage: TestResults/*/coverage.info
           source: src/**/*.cs
